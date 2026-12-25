@@ -105,15 +105,15 @@
   function browse() {
     view.name = 'browse';
     release();
-    var current = '';
+    var resume = '';
     if (session) {
       var c = recipeById(session.recipeId);
-      current = '<h2 class="section">En curso</h2><div class="group">' +
+      resume = '<h2 class="section">En curso</h2><div class="group">' +
         sideRow(c, 'resume', session.done.length + ' de ' + current().steps.length + ' pasos · continuar') +
         '<button class="btn plain" data-act="discard">Descartar</button></div>';
     }
     show('<div class="split' + (view.pushed ? ' pushed' : '') + '">' +
-      '<nav class="sidebar glass" aria-label="Recetas"><h1>Cocina</h1>' + current +
+      '<nav class="sidebar glass" aria-label="Recetas"><h1>Cocina</h1>' + resume +
       '<h2 class="section">Recetas</h2><div class="group">' + window.RECIPES.map(function (r) {
         return sideRow(r, 'open', window.Engine.simulate(r, 1).total + ' min · ' + r.serves + ' porciones');
       }).join('') + '</div>' + appearance() + '</nav>' +
@@ -243,7 +243,21 @@
     cook();
   }
 
+  /* Una preparación guardada con otra versión puede traer pasos que ya no existen. */
+  function repair() {
+    var r = current();
+    var exists = function (id) { return !!stepById(r, id); };
+    var done = session.done.filter(exists);
+    var active = session.active.filter(exists);
+    if (done.length === session.done.length && active.length === session.active.length) return;
+    session.done = done;
+    session.active = window.Engine.schedule(r, done, active, session.cooks);
+    history = [];
+    save();
+  }
+
   function cook() {
+    repair();
     var r = current();
     view.recipe = recipeById(session.recipeId); view.name = 'cook';
     sheet = null;
@@ -443,5 +457,8 @@
   if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js');
 
   applyTheme();
+  if (session) {
+    try { repair(); } catch (e) { session = null; save(); } // ilegible: se descarta en vez de dejar la pantalla en blanco
+  }
   browse();
 })();
