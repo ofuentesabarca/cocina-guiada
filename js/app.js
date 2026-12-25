@@ -279,7 +279,7 @@
     return '<div class="inner' + (clock ? '' : ' plain') + '"><div class="text">' +
       '<div class="kind"><i>' + icon(stepIcon(s)) + '</i>' + (s.type === 'solo' ? 'Avanza solo' : 'Con tus manos') + ' · ' + s.min + ' min</div>' +
       '<h2>' + esc(s.t) + '</h2><p>' + esc(s.d) + '</p>' +
-      (s.changes || []).map(function (c) { return '<p class="change">' + esc(c) + '</p>'; }).join('') + '</div>' + clock +
+      (s.changed ? '<p class="change">Adaptado a lo que tienes</p>' : '') + '</div>' + clock +
       '<div class="actions">' + actions + '</div></div>';
   }
 

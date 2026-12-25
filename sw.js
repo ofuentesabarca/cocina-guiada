@@ -1,6 +1,6 @@
 // Primero la copia guardada: abre al tiro aunque la red sea mala o no haya.
 // Al publicar cambios hay que subir el número de CACHE.
-const CACHE = 'cocina-v8';
+const CACHE = 'cocina-v9';
 const FILES = ['./', 'index.html', 'styles.css', 'js/engine.js', 'js/recipes.js', 'js/icons.js', 'js/subs.js', 'js/app.js', 'manifest.webmanifest', 'icon.png', 'fotos/medallon.jpg', 'fotos/pomodoro.jpg', 'fotos/pollo.jpg', 'fotos/salmon.jpg'];
 self.addEventListener('install', (e) => {
   self.skipWaiting();

@@ -191,7 +191,7 @@ details p { padding: 0 16px 14px 50px; }
 .task h2 { font: var(--title-1); font-size: clamp(1.75rem, 6.5cqi, 2.125rem); }
 .task p { font-size: clamp(1.0625rem, 4.4cqi, 1.25rem); line-height: 1.4; }
 .actions { margin-top: auto; display: grid; gap: 8px; }
-.task .change { padding: 10px 14px; border-radius: 14px; font: var(--subhead); color: var(--label); background: color-mix(in srgb, var(--tint) 16%, transparent); }
+.task .change { justify-self: start; align-self: flex-start; padding: 4px 12px; border-radius: 999px; font: var(--footnote); color: var(--label); background: color-mix(in srgb, var(--tint) 16%, transparent); }
 
 /* ---------- Hoja modal ---------- */
 .scrim { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.32); }

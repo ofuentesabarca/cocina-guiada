@@ -124,35 +124,38 @@
    * Si un paso desaparece, quien dependía de él hereda sus requisitos.
    */
   function adapt(recipe, subs, choices) {
-    var removed = {};
-    var changes = {};
-    var times = {};
     var list = (subs && subs[recipe.id]) || {};
+    var keys = {};
     var picked = {};
-
-    var rewrites = [];
-
-    // En el orden de los ingredientes, para que las reescrituras se encadenen bien.
-    Object.keys(list).forEach(function (name) {
-      if (!choices || !(name in choices)) return;
+    Object.keys(choices || {}).forEach(function (name) {
       var opt = (list[name] || [])[choices[name]];
       if (!opt) return;
+      keys[name] = opt.k;
       picked[name] = opt.n;
-      rewrites = rewrites.concat(opt.r);
-      opt.quitar.forEach(function (id) { removed[id] = true; });
-      Object.keys(opt.c).forEach(function (id) { (changes[id] = changes[id] || []).push(opt.c[id]); });
-      Object.keys(opt.set).forEach(function (id) { times[id] = opt.set[id]; });
     });
 
-    function rewrite(text) {
-      return rewrites.reduce(function (t, pair) { return t.split(pair[0]).join(pair[1]); }, text).trim();
+    var removed = {};
+    var edits = {};
+    var notes = {};
+    var e = {
+      name: recipe.name,
+      sub: recipe.sub,
+      // Varios ingredientes pueden tocar un mismo paso: los campos se suman.
+      step: function (id, x) {
+        var t = edits[id] || (edits[id] = { extra: [] });
+        Object.keys(x).forEach(function (k) { if (k === 'extra') t.extra.push(x.extra); else t[k] = x[k]; });
+      },
+      drop: function (id) { removed[id] = true; },
+      note: function (title, text) { notes[title] = text; }
+    };
+    if (Object.keys(keys).length && subs.build[recipe.id]) {
+      subs.build[recipe.id](function (name) { return keys[name]; }, e);
     }
 
     var map = index(recipe);
-    function needsOf(id, seen) {
+    function needsOf(id) {
       return map[id].needs.reduce(function (out, n) {
-        var add = removed[n] ? needsOf(n) : [n];
-        add.forEach(function (x) { if (out.indexOf(x) === -1) out.push(x); });
+        (removed[n] ? needsOf(n) : [n]).forEach(function (x) { if (out.indexOf(x) === -1) out.push(x); });
         return out;
       }, []);
     }
@@ -163,16 +166,18 @@
       var step = {};
       Object.keys(s).forEach(function (k) { step[k] = s[k]; });
       step.needs = needsOf(s.id);
-      step.t = rewrite(s.t);
-      step.d = rewrite(s.d);
-      if (changes[s.id]) step.changes = changes[s.id];
-      if (times[s.id]) Object.keys(times[s.id]).forEach(function (k) { step[k] = times[s.id][k]; });
+      var x = edits[s.id];
+      if (x) {
+        ['t', 'd', 'min', 'timer'].forEach(function (k) { if (x[k] !== undefined) step[k] = x[k]; });
+        if (x.extra.length) step.d += ' ' + x.extra.join(' ');
+        step.changed = true;
+      }
       return step;
     });
     copy.picked = picked;
-    copy.name = rewrite(recipe.name);
-    copy.sub = rewrite(recipe.sub);
-    if (recipe.notes) copy.notes = recipe.notes.map(function (n) { return [n[0], rewrite(n[1])]; });
+    copy.name = e.name;
+    copy.sub = e.sub;
+    if (recipe.notes) copy.notes = recipe.notes.map(function (n) { return [n[0], notes[n[0]] || n[1]]; });
     return copy;
   }
 
